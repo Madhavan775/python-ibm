@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Vulnerability Scanner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <header class="hero">
+            <p class="eyebrow">PYTHON CYBERSECURITY PROJECT</p>
+            <h1>Website Vulnerability Scanner</h1>
+            <p>Check basic website security settings and view recommended fixes.</p>
+        </header>
+
+        <section class="panel">
+            <h2>Scan a website</h2>
+            <p class="muted">Enter a public website URL, such as https://example.com</p>
+            <form method="POST">
+                <label for="url">Website URL</label>
+                <div class="input-row">
+                    <input id="url" name="url" type="text"
+                           placeholder="https://example.com"
+                           value="{{ submitted_url }}" required>
+                    <button type="submit">Scan Website</button>
+                </div>
+            </form>
+            <p class="small-warning">
+                Scan only websites you own or have permission to assess.
+                This demo checks response headers and cookies; it does not exploit a site.
+            </p>
+        </section>
+
+        {% if error %}
+        <section class="alert error">
+            <strong>Scan could not be completed:</strong> {{ error }}
+        </section>
+        {% endif %}
+
+        {% if result %}
+        <section class="panel results">
+            <div class="result-heading">
+                <div>
+                    <p class="eyebrow">SCAN RESULTS</p>
+                    <h2>{{ result.url }}</h2>
+                </div>
+                <span class="status">HTTP {{ result.status_code }}</span>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <span class="muted">HTTPS</span>
+                    <strong class="{{ 'good' if result.https else 'bad' }}">
+                        {{ 'Enabled' if result.https else 'Not used' }}
+                    </strong>
+                </div>
+                <div class="summary-card">
+                    <span class="muted">Missing headers</span>
+                    <strong>{{ result.missing_header_count }}</strong>
+                </div>
+                <div class="summary-card">
+                    <span class="muted">Cookies found</span>
+                    <strong>{{ result.cookies|length }}</strong>
+                </div>
+            </div>
+
+            <h3>1. Security header check</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Header</th><th>Status</th><th>Purpose</th></tr></thead>
+                    <tbody>
+                    {% for item in result.headers %}
+                    <tr>
+                        <td>{{ item.name }}</td>
+                        <td>
+                            <span class="{{ 'tag-good' if item.present else 'tag-warn' }}">
+                                {{ 'Present' if item.present else 'Missing' }}
+                            </span>
+                        </td>
+                        <td>{{ item.why }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>2. Cookie security check</h3>
+            {% if result.cookies %}
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Cookie</th><th>Secure</th><th>HttpOnly</th></tr></thead>
+                    <tbody>
+                    {% for cookie in result.cookies %}
+                    <tr>
+                        <td>{{ cookie.name }}</td>
+                        <td>{{ 'Yes' if cookie.secure else 'No' }}</td>
+                        <td>{{ 'Yes' if cookie.httponly else 'No / not detected' }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="muted">No cookies were set in this response.</p>
+            {% endif %}
+
+            <h3>3. Server information</h3>
+            <p>{{ result.server }}</p>
+
+            <h3>4. Recommended fixes</h3>
+            {% if result.recommendations %}
+                {% for item in result.recommendations %}
+                <article class="recommendation">
+                    <div class="recommendation-top">
+                        <strong>{{ item.issue }}</strong>
+                        <span class="risk">{{ item.risk }} risk</span>
+                    </div>
+                    <p><b>Suggested fix:</b> {{ item.fix }}</p>
+                </article>
+                {% endfor %}
+            {% else %}
+                <p class="good">No issues were identified by these basic checks.</p>
+            {% endif %}
+
+            <p class="notice">{{ result.note }}</p>
+        </section>
+        {% endif %}
+
+        <footer>
+            Educational project • Flask + Python • Basic security checks only
+        </footer>
+    </main>
+</body>
+</html>
